@@ -68,7 +68,7 @@ export function App({ appConfig }: AppProps) {
   return (
     <AgentSessionProvider session={session}>
       <AppSetup />
-      <main className="grid h-svh grid-cols-1 place-content-center">
+      <main className="h-svh">
         <ViewController appConfig={appConfig} onContextReady={onContextReady} />
       </main>
       <StartAudioButton label="Start Audio" />

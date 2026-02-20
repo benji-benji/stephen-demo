@@ -1,4 +1,5 @@
 import json
+from multiprocessing import context
 
 from dotenv import load_dotenv
 from livekit import agents
@@ -106,7 +107,7 @@ class VoiceAgent(Agent):
             mode_instructions=mode_instructions,
         )
         super().__init__(instructions=instructions)
-
+    print("CONTEXT:", {context})
     @function_tool
     async def submit_report(
         self,
