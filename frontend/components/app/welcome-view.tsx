@@ -1,19 +1,57 @@
+'use client';
+
+import { useState } from 'react';
 import { PhoneCall } from 'lucide-react';
+import type { Summary } from '@/app/api/summarize/route';
 
 interface WelcomeViewProps {
   startButtonText: string;
   onStartCall: () => void;
-  mode: string | null;
-  link: string;
-  onLinkChange: (value: string) => void;
+  onContextReady: (context: string) => void;
 }
 
 export const WelcomeView = ({
   onStartCall,
-  link,
-  onLinkChange,
+  onContextReady,
   ref,
 }: React.ComponentProps<'div'> & WelcomeViewProps) => {
+  const [mode, setMode] = useState<'url' | 'text'>('url');
+  const [url, setUrl] = useState('');
+  const [text, setText] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
+
+  const handleLoad = async () => {
+    setLoading(true);
+    setError(null);
+    setSummary(null);
+
+    try {
+      const payload = mode === 'url' ? { url } : { text };
+      const res = await fetch('/api/summarize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to summarize');
+      }
+
+      const data: Summary = await res.json();
+      setSummary(data);
+      onContextReady(JSON.stringify(data));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const inputReady = mode === 'url' ? url.trim().length > 0 : text.trim().length > 0;
+
   return (
     <div ref={ref} className="relative h-full overflow-hidden">
       {/* Mesh Gradient Background */}
@@ -36,17 +74,73 @@ export const WelcomeView = ({
             questions to help you find the gaps in your understanding.
           </p>
 
-          <input
-            type="text"
-            value={link}
-            onChange={(e) => onLinkChange(e.target.value)}
-            placeholder="Paste a Link Here"
-            className="text-foreground w-full max-w-[400px] rounded-2xl border border-dashed border-neutral-300 bg-[#FDF9F3]/80 px-6 py-3 text-center font-mono text-sm placeholder:text-neutral-400 focus:ring-2 focus:ring-neutral-300 focus:outline-none"
-          />
+          {/* Mode toggle */}
+          <div className="flex gap-2">
+            <button
+              onClick={() => setMode('url')}
+              className={`rounded-full px-4 py-1.5 font-mono text-xs transition-colors ${
+                mode === 'url'
+                  ? 'bg-[#1a1025] text-white'
+                  : 'bg-neutral-200/60 text-neutral-500 hover:bg-neutral-200'
+              }`}
+            >
+              URL
+            </button>
+            <button
+              onClick={() => setMode('text')}
+              className={`rounded-full px-4 py-1.5 font-mono text-xs transition-colors ${
+                mode === 'text'
+                  ? 'bg-[#1a1025] text-white'
+                  : 'bg-neutral-200/60 text-neutral-500 hover:bg-neutral-200'
+              }`}
+            >
+              Paste text
+            </button>
+          </div>
 
+          {/* Input */}
+          {mode === 'url' ? (
+            <input
+              type="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="Paste a Link Here"
+              className="text-foreground w-full max-w-[400px] rounded-2xl border border-dashed border-neutral-300 bg-[#FDF9F3]/80 px-6 py-3 text-center font-mono text-sm placeholder:text-neutral-400 focus:ring-2 focus:ring-neutral-300 focus:outline-none"
+            />
+          ) : (
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Paste your content here..."
+              rows={5}
+              className="text-foreground w-full max-w-[400px] rounded-2xl border border-dashed border-neutral-300 bg-[#FDF9F3]/80 px-4 py-3 font-mono text-sm placeholder:text-neutral-400 focus:ring-2 focus:ring-neutral-300 focus:outline-none"
+            />
+          )}
+
+          {/* Load button */}
+          <button
+            onClick={handleLoad}
+            disabled={loading || !inputReady}
+            className="rounded-full px-8 py-2 font-mono text-xs transition-all enabled:cursor-pointer enabled:bg-neutral-200 enabled:text-neutral-700 enabled:hover:bg-neutral-300 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400"
+          >
+            {loading ? 'Summarizing...' : 'Load content'}
+          </button>
+
+          {/* Error */}
+          {error && <p className="max-w-[400px] text-center text-sm text-red-500">{error}</p>}
+
+          {/* Summary preview */}
+          {summary && (
+            <div className="w-full max-w-[400px] rounded-2xl border border-neutral-200 bg-white/60 px-5 py-4 text-left backdrop-blur-sm">
+              <p className="text-foreground text-sm font-semibold">{summary.title}</p>
+              <p className="mt-1 text-xs leading-5 text-neutral-500">{summary.summary}</p>
+            </div>
+          )}
+
+          {/* Start call button */}
           <button
             onClick={onStartCall}
-            disabled={!link.trim()}
+            disabled={!summary}
             className="flex items-center gap-2 rounded-full px-8 py-3 font-mono text-sm text-white transition-all enabled:cursor-pointer enabled:bg-[#1a1025] enabled:hover:scale-[1.02] disabled:cursor-not-allowed disabled:bg-[#1a1025]/40"
           >
             Start Call

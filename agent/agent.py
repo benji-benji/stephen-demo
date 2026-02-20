@@ -2,7 +2,8 @@ import json
 
 from dotenv import load_dotenv
 from livekit import agents
-from livekit.agents import AgentServer, AgentSession, Agent, room_io
+from livekit.agents import AgentServer, AgentSession, Agent, function_tool, room_io
+from livekit.agents.voice.events import RunContext
 from livekit.plugins import openai, noise_cancellation
 
 load_dotenv(".env.local")
@@ -59,11 +60,16 @@ Once the loop has covered the key claims, ask:
 - "Explain it back to me as if I haven't read it — 30 seconds."
 - Then: "What would you say is the single most important takeaway?"
 
+## Phase 5: Submit Report
+After Phase 4 is complete, you MUST call the `submit_report` tool to send a structured assessment.
+Fill in the report based on the entire conversation. Be honest and specific in your feedback.
+
 ## Important rules
 - Keep your responses concise and conversational — this is voice, not text.
 - Never lecture or explain the material yourself. Your job is to ask, not tell.
 - If the user is struggling, guide them with narrower questions rather than giving answers.
 - Be encouraging but honest. Acknowledge good answers, gently redirect weak ones.
+- After Phase 4 is done, always call submit_report before ending the session.
 """,
 }
 
@@ -100,6 +106,40 @@ class VoiceAgent(Agent):
             mode_instructions=mode_instructions,
         )
         super().__init__(instructions=instructions)
+
+    @function_tool
+    async def submit_report(
+        self,
+        ctx: RunContext,
+        overall_rating: str,
+        topic_scores: str,
+        strengths: str,
+        areas_for_improvement: str,
+    ) -> str:
+        """Submit a structured assessment report at the end of the session.
+
+        Args:
+            overall_rating: An overall rating such as "Excellent", "Good", "Developing", or "Needs Work".
+            topic_scores: A JSON array of objects with keys "topic", "score" (1-5), and "feedback" for each topic covered.
+            strengths: A JSON array of strings listing the user's key strengths.
+            areas_for_improvement: A JSON array of strings listing areas where the user can improve.
+        """
+        report = {
+            "type": "report",
+            "overallRating": overall_rating,
+            "topicScores": json.loads(topic_scores),
+            "strengths": json.loads(strengths),
+            "areasForImprovement": json.loads(areas_for_improvement),
+        }
+
+        room = ctx.session.room_io.room
+        await room.local_participant.publish_data(
+            payload=json.dumps(report),
+            topic="report",
+            reliable=True,
+        )
+
+        return "Report submitted successfully."
 
 
 server = AgentServer()

@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useChat, useSessionContext } from '@livekit/components-react';
+import { useSessionContext } from '@livekit/components-react';
 import type { AppConfig } from '@/app-config';
 import { SessionView } from '@/components/app/session-view';
 import { WelcomeView } from '@/components/app/welcome-view';
@@ -30,20 +29,11 @@ const VIEW_MOTION_PROPS = {
 
 interface ViewControllerProps {
   appConfig: AppConfig;
+  onContextReady: (context: string) => void;
 }
 
-export function ViewController({ appConfig }: ViewControllerProps) {
+export function ViewController({ appConfig, onContextReady }: ViewControllerProps) {
   const { isConnected, start } = useSessionContext();
-  const { send } = useChat();
-  const [link, setLink] = useState('');
-  const linkSentRef = useRef(false);
-
-  useEffect(() => {
-    if (isConnected && link.trim() && !linkSentRef.current) {
-      send(link);
-      linkSentRef.current = true;
-    }
-  }, [isConnected, link, send]);
 
   return (
     <AnimatePresence mode="wait">
@@ -54,8 +44,7 @@ export function ViewController({ appConfig }: ViewControllerProps) {
           {...VIEW_MOTION_PROPS}
           startButtonText={appConfig.startButtonText}
           onStartCall={start}
-          link={link}
-          onLinkChange={setLink}
+          onContextReady={onContextReady}
         />
       )}
       {/* Session view */}
