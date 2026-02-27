@@ -13,6 +13,7 @@ export const SummarySchema = z.object({
     })
   ),
   summary: z.string(),
+  detailedDescription: z.string(),
 });
 
 export type Summary = z.infer<typeof SummarySchema>;
@@ -23,7 +24,8 @@ const SUMMARY_PROMPT = `Read the provided content and produce a structured JSON 
   "mainClaims": [
     { "claim": "string — a key claim or argument", "evidence": "string — supporting evidence from the text" }
   ],
-  "summary": "string — a concise 2-3 sentence summary"
+  "summary": "string — a concise 2-3 sentence summary",
+  "detailedDescription": "string — a thorough, multi-paragraph description covering all key concepts, arguments, evidence, context, and nuances in the content. This should be comprehensive enough for someone to have a deep discussion about the material without having read it themselves."
 }
 
 Return ONLY valid JSON, no markdown fences or extra text. Include 3-6 main claims.`;

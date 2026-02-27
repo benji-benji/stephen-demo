@@ -42,7 +42,7 @@ export const WelcomeView = ({
 
       const data: Summary = await res.json();
       setSummary(data);
-      onContextReady(JSON.stringify(data));
+      onContextReady(data.detailedDescription);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
