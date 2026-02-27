@@ -89,64 +89,98 @@ interface Report {
   areasForImprovement: string[];
 }
 
+function ScoreDots({ score }: { score: number }) {
+  return (
+    <div className="flex gap-1">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div
+          key={i}
+          className={cn(
+            'h-2 w-2 rounded-full',
+            i < score ? 'bg-neutral-800 dark:bg-neutral-100' : 'bg-neutral-200 dark:bg-neutral-700'
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
 function ReportCard({ report }: { report: Report }) {
-  const ratingColor: Record<string, string> = {
-    Excellent: 'text-green-600',
-    Good: 'text-blue-600',
-    Developing: 'text-amber-600',
-    'Needs Work': 'text-red-600',
+  const ratingConfig: Record<string, { color: string; bg: string }> = {
+    Excellent: { color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/40' },
+    Good: { color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-950/40' },
+    Developing: { color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/40' },
+    'Needs Work': { color: 'text-red-600 dark:text-red-400', bg: 'bg-red-50 dark:bg-red-950/40' },
   };
+  const rating = ratingConfig[report.overallRating] ?? { color: 'text-neutral-600', bg: 'bg-neutral-50' };
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-4 pb-0 backdrop-blur-sm sm:items-center sm:pb-4"
     >
-      <div className="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl">
-        <h2 className="text-lg font-bold">Session Report</h2>
-        <p className={cn('mt-1 text-2xl font-bold', ratingColor[report.overallRating] ?? '')}>
-          {report.overallRating}
-        </p>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950 sm:rounded-3xl">
+        {/* Header */}
+        <div className={cn('px-6 pt-6 pb-4 rounded-t-3xl', rating.bg)}>
+          <p className="font-mono text-xs font-semibold tracking-widest text-neutral-500 dark:text-neutral-400 uppercase">Session Report</p>
+          <p className={cn('mt-1 text-4xl font-bold tracking-tight', rating.color)}>
+            {report.overallRating}
+          </p>
+        </div>
 
-        {report.topicScores.length > 0 && (
-          <div className="mt-4">
-            <h3 className="text-sm font-semibold text-neutral-500 uppercase">Topic Scores</h3>
-            <div className="mt-2 space-y-2">
-              {report.topicScores.map((ts, i) => (
-                <div key={i} className="rounded-lg bg-neutral-50 px-3 py-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">{ts.topic}</span>
-                    <span className="text-sm font-bold">{ts.score}/5</span>
+        <div className="divide-y divide-neutral-100 dark:divide-neutral-800/60 px-6 pb-6">
+          {/* Topic Scores */}
+          {report.topicScores.length > 0 && (
+            <div className="py-4">
+              <p className="mb-3 font-mono text-xs font-semibold tracking-widest text-neutral-400 dark:text-neutral-500 uppercase">Topics</p>
+              <div className="space-y-3">
+                {report.topicScores.map((ts, i) => (
+                  <div key={i} className="rounded-xl bg-neutral-50 px-4 py-3 dark:bg-neutral-900">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 leading-snug">{ts.topic}</span>
+                      <div className="flex-shrink-0 flex items-center gap-2 pt-0.5">
+                        <ScoreDots score={ts.score} />
+                        <span className="font-mono text-xs font-bold text-neutral-500 dark:text-neutral-400">{ts.score}/5</span>
+                      </div>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">{ts.feedback}</p>
                   </div>
-                  <p className="mt-0.5 text-xs text-neutral-500">{ts.feedback}</p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {report.strengths.length > 0 && (
-          <div className="mt-4">
-            <h3 className="text-sm font-semibold text-green-600 uppercase">Strengths</h3>
-            <ul className="mt-1 list-inside list-disc space-y-1 text-sm text-neutral-700">
-              {report.strengths.map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+          {/* Strengths */}
+          {report.strengths.length > 0 && (
+            <div className="py-4">
+              <p className="mb-3 font-mono text-xs font-semibold tracking-widest text-emerald-600 dark:text-emerald-400 uppercase">Strengths</p>
+              <ul className="space-y-1.5">
+                {report.strengths.map((s, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+                    <span className="mt-0.5 text-emerald-500 flex-shrink-0">+</span>
+                    {s}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-        {report.areasForImprovement.length > 0 && (
-          <div className="mt-4">
-            <h3 className="text-sm font-semibold text-amber-600 uppercase">Areas for Improvement</h3>
-            <ul className="mt-1 list-inside list-disc space-y-1 text-sm text-neutral-700">
-              {report.areasForImprovement.map((a, i) => (
-                <li key={i}>{a}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+          {/* Areas for Improvement */}
+          {report.areasForImprovement.length > 0 && (
+            <div className="py-4">
+              <p className="mb-3 font-mono text-xs font-semibold tracking-widest text-amber-600 dark:text-amber-400 uppercase">To improve</p>
+              <ul className="space-y-1.5">
+                {report.areasForImprovement.map((a, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+                    <span className="mt-0.5 text-amber-500 flex-shrink-0">→</span>
+                    {a}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
     </motion.div>
   );
