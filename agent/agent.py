@@ -107,7 +107,7 @@ class VoiceAgent(Agent):
             mode_instructions=mode_instructions,
         )
         super().__init__(instructions=instructions)
-    print("CONTEXT:", {context})
+        
     @function_tool
     async def submit_report(
         self,
